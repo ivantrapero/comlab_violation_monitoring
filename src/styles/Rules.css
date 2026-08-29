@@ -1,0 +1,743 @@
+:root {
+    --rules-card-bg: #111111;
+    --rules-card-border: rgba(255, 215, 0, 0.15);
+    --rules-card-text: #f3f4f6;
+    --rules-muted-text: #9ca3af;
+    --rules-accent: #FFD700;
+    --rules-panel-bg: #0a0a0a;
+    --rules-panel-text: #ffffff;
+    --rules-panel-muted: #888888;
+    --rules-button-bg: rgba(255, 255, 255, 0.06);
+    --rules-button-border: rgba(255, 255, 255, 0.1);
+    --rules-button-text: #ffffff;
+
+    /* Presentation-mode specific theme tokens */
+    --pres-overlay-bg: #050505;
+    --pres-slide-bg: rgba(0, 0, 0, 0.78);
+    --pres-slide-border: rgba(255, 255, 255, 0.12);
+    --pres-cover-title-color: rgba(255, 255, 255, 0.78);
+    --pres-cover-subtitle-color: #ffffff;
+    --pres-cover-hint-color: rgba(255, 255, 255, 0.72);
+    --pres-rule-text-color: #f8f8f8;
+    --pres-decorator-opacity: 0.8;
+    --pres-grid-opacity: 0.45;
+}
+
+:root[data-theme="light"] {
+    --rules-card-bg: #ffffff;
+    --rules-card-border: rgba(0, 0, 0, 0.08);
+    --rules-card-text: #111827;
+    --rules-muted-text: #4b5563;
+    --rules-accent: #c89b00;
+    --rules-panel-bg: #f4f5f7;
+    --rules-panel-text: #111827;
+    --rules-panel-muted: #6b7280;
+    --rules-button-bg: rgba(0, 0, 0, 0.04);
+    --rules-button-border: rgba(0, 0, 0, 0.1);
+    --rules-button-text: #111827;
+
+    /* Presentation-mode specific theme tokens */
+    --pres-overlay-bg: #f4f5f7;
+    --pres-slide-bg: rgba(255, 255, 255, 0.88);
+    --pres-slide-border: rgba(0, 0, 0, 0.08);
+    --pres-cover-title-color: rgba(17, 24, 39, 0.65);
+    --pres-cover-subtitle-color: #111827;
+    --pres-cover-hint-color: rgba(17, 24, 39, 0.6);
+    --pres-rule-text-color: #111827;
+    --pres-decorator-opacity: 0.35;
+    --pres-grid-opacity: 0.18;
+}
+
+/* Disciplinary Procedures now sits inline within the accordion,
+   right after the "For Students" card — give it matching spacing */
+.rules-accordion .disciplinary-card {
+    margin: 20px 0 4px;
+}
+
+/* =========================================================
+   ACCORDION CATEGORY HEADER (For Students / For Instructors)
+   — styled to match the Head Supervisor headline panel
+========================================================= */
+.rule-card-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(255, 215, 0, 0.08);
+    border: 1px solid rgba(255, 215, 0, 0.18);
+    border-radius: 18px;
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: .2s;
+    color: var(--rules-card-text);
+}
+
+.rule-card-header:hover {
+    border-color: rgba(255, 215, 0, 0.35);
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.rule-card.open .rule-card-header {
+    border-color: rgba(255, 215, 0, 0.55);
+    background: rgba(255, 215, 0, 0.12);
+}
+
+.rule-card-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rule-card-title h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--rules-panel-text);
+}
+
+.rule-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(255, 215, 0, 0.15);
+    color: var(--rules-accent);
+}
+
+.chevron {
+    color: var(--rules-panel-muted);
+    transition: transform .25s ease, color .25s ease;
+}
+
+.rule-card.open .chevron {
+    transform: rotate(180deg);
+    color: var(--rules-accent);
+}
+
+/* Foldable / collapsible body — smooth height animation via grid-rows trick */
+.rule-card-wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rule-card.open .rule-card-wrapper {
+    grid-template-rows: 1fr;
+}
+
+.rule-card-body {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.rule-card-body ol {
+    margin: 0;
+    padding: 0 20px 4px;
+}
+
+.rule-card.open .rule-card-body ol {
+    padding-top: 20px;
+}
+
+.rule-card-body li {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition-delay: 0s;
+}
+
+.rule-card.open .rule-card-body li {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: calc(var(--item-index) * 0.03s);
+}
+
+/* =========================================================
+   PRESENTATION TRIGGER BUTTON & HEADER CHANGES
+========================================================= */
+.welcome-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.present-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--rules-accent);
+    color: #000;
+    font-weight: 600;
+    font-size: 14.5px;
+    padding: 11px 22px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 215, 0, 0.25);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.present-btn:hover {
+    background: #ffe240;
+    transform: translateY(-1px);
+}
+
+.present-btn:active {
+    transform: translateY(1px);
+}
+
+/* =========================================================
+   CINEMATIC FULLSCREEN LAYOUT DISPLAY OVERLAY
+========================================================= */
+.presentation-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: var(--pres-overlay-bg);
+    overflow: hidden;
+    z-index: 9999; /* Locks display window view perfectly over navbar components */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: var(--rules-panel-text);
+    font-family: system-ui, -apple-system, sans-serif;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.presentation-overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.05);
+    pointer-events: none;
+}
+
+.presentation-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 22%),
+        radial-gradient(circle at 85% 15%, rgba(255, 215, 0, 0.05), transparent 18%),
+        linear-gradient(180deg, rgba(255,255,255,0.015) 0%, transparent 28%, transparent 72%, rgba(255,255,255,0.02) 100%);
+    opacity: var(--pres-decorator-opacity);
+    pointer-events: none;
+    mix-blend-mode: normal;
+}
+
+.presentation-overlay .pres-stage {
+    position: relative;
+    z-index: 1;
+}
+
+.presentation-overlay .pres-stage::before,
+.presentation-overlay .pres-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.presentation-overlay .pres-stage::before {
+    background: radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.05), transparent 15%),
+                radial-gradient(circle at 80% 18%, rgba(255, 215, 0, 0.06), transparent 14%);
+    opacity: var(--pres-decorator-opacity);
+}
+
+.presentation-overlay .pres-stage::after {
+    background-image:
+        repeating-linear-gradient(90deg, transparent 0, transparent 40px, rgba(255,255,255,0.06) 42px, rgba(255,255,255,0.06) 44px, transparent 46px, transparent 80px),
+        repeating-linear-gradient(0deg, transparent 0, transparent 30px, rgba(255,215,0,0.05) 32px, rgba(255,215,0,0.05) 34px, transparent 36px, transparent 70px);
+    opacity: var(--pres-grid-opacity);
+    animation: techGridShift 16s linear infinite;
+}
+
+@keyframes techGridShift {
+    from { transform: translate(0, 0); }
+    to { transform: translate(40px, 40px); }
+}
+
+.presentation-decorators {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: var(--pres-decorator-opacity);
+}
+
+.tech-object {
+    position: absolute;
+    opacity: 0.72;
+    border-radius: 50%;
+    filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.28));
+}
+
+.tech-object.gear {
+    top: 20%;
+    left: 10%;
+    width: 100px;
+    height: 100px;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), transparent 34%),
+                radial-gradient(circle at 70% 70%, rgba(255,215,0,0.18), transparent 30%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    animation: rotateGear 12s linear infinite;
+}
+
+.tech-object.terminal {
+    bottom: 18%;
+    right: 12%;
+    width: 130px;
+    height: 88px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(15,15,15,0.95));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 36px rgba(0, 0, 0, 0.35);
+}
+
+.tech-object.terminal::before {
+    content: "";
+    position: absolute;
+    inset: 16px 16px 16px;
+    background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.12), transparent 24%),
+                repeating-linear-gradient(180deg, transparent 0, transparent 8px, rgba(255,255,255,0.06) 8px, rgba(255,255,255,0.06) 10px);
+    border-radius: 14px;
+}
+
+.tech-object.chip {
+    bottom: 25%;
+    left: 18%;
+    width: 80px;
+    height: 80px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255,215,0,0.18), rgba(255,255,255,0.08));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.2);
+    animation: floatTech 8s ease-in-out infinite;
+}
+
+.tech-object.chip::before,
+.tech-object.chip::after {
+    content: "";
+    position: absolute;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.tech-object.chip::before {
+    width: 44px;
+    height: 8px;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.tech-object.chip::after {
+    width: 16px;
+    height: 16px;
+    bottom: 16px;
+    left: 16px;
+}
+
+@keyframes rotateGear {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes floatTech {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+/* Header UI Elements */
+.pres-header {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--pres-slide-border);
+    z-index: 1;
+}
+
+.pres-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pres-badge {
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--rules-accent);
+    font-weight: 700;
+}
+
+.pres-breadcrumbs {
+    font-size: 14px;
+    color: var(--rules-panel-muted);
+}
+
+/* Theme toggle — pinned to the bottom-right corner of the presentation overlay */
+.pres-theme-toggle {
+    position: absolute;
+    bottom: 32px;
+    right: 40px;
+    z-index: 2;
+    background: var(--rules-button-bg);
+    border: 1px solid var(--rules-button-border);
+    color: var(--rules-panel-muted);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: all 0.2s ease;
+}
+
+.pres-theme-toggle:hover {
+    background: rgba(255, 215, 0, 0.16);
+    border-color: rgba(255, 215, 0, 0.4);
+    color: var(--rules-accent);
+    transform: translateY(-2px);
+}
+
+.pres-theme-toggle:focus-visible {
+    outline: 2px solid var(--rules-accent);
+    outline-offset: 3px;
+}
+
+/* Header exit button — the actual button rendered in JSX now uses this class */
+.close-pres-btn {
+    background: var(--rules-button-bg);
+    border: 1px solid var(--rules-button-border);
+    color: var(--rules-panel-muted);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 1;
+    transition: all 0.2s ease;
+}
+
+.close-pres-btn:hover {
+    background: rgba(231, 76, 60, 0.2);
+    border-color: #e74c3c;
+    color: var(--rules-panel-text);
+}
+
+.close-pres-btn:focus-visible {
+    outline: 2px solid var(--rules-accent);
+    outline-offset: 3px;
+}
+
+/* Main Display Center Window Slide View Section Stage */
+.pres-stage {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 10%;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pres-slide-content {
+    width: 100%;
+    max-width: 1000px;
+    padding: 32px 36px;
+    background: var(--pres-slide-bg);
+    border: 1px solid var(--pres-slide-border);
+    border-radius: 32px;
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px);
+}
+
+/* Slide Cover Design view rendering rules */
+.pres-slide-cover {
+    text-align: center;
+}
+
+.cover-icon-large {
+    color: var(--rules-accent);
+    background: rgba(255, 215, 0, 0.1);
+    width: 100px;
+    height: 100px;
+    border-radius: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 40px rgba(255, 215, 0, 0.14);
+}
+
+.cover-icon-large svg {
+    width: 48px;
+    height: 48px;
+}
+
+.cover-title {
+    font-size: 36px;
+    color: var(--pres-cover-title-color);
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.cover-subtitle {
+    font-size: clamp(56px, 7vw, 84px);
+    color: var(--pres-cover-subtitle-color);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    margin: 0 0 20px 0;
+    line-height: 1.02;
+}
+
+.cover-hint {
+    font-size: 16px;
+    color: var(--pres-cover-hint-color);
+}
+
+/* Presentation Individual Rules Display Content block view formatting setup rules */
+.pres-slide-content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    animation: presSlideReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.pres-rule-number {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--rules-accent);
+    margin-bottom: 18px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.pres-rule-icons {
+    display: flex;
+    gap: 18px;
+    margin: 0 0 18px 0;
+    justify-content: center;
+}
+
+.pres-rule-icon {
+    color: var(--rules-accent);
+    opacity: 0.92;
+    filter: drop-shadow(0 0 16px rgba(255, 215, 0, 0.22));
+}
+
+.pres-rule-text {
+    font-size: clamp(26px, 2.5vw, 54px);
+    line-height: 1.45;
+    font-weight: 700;
+    color: var(--pres-rule-text-color);
+    margin: 0 0 26px 0;
+    text-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+    word-break: normal;
+    white-space: normal;
+}
+
+.pres-rule-text p {
+    margin: 0 0 0.9rem;
+}
+
+.pres-countdown-panel {
+    margin-top: 14px;
+    padding: 20px;
+    border-radius: 22px;
+    background: rgba(255, 215, 0, 0.12);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    max-width: min(520px, 100%);
+}
+
+.pres-countdown-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rules-panel-text);
+    margin-bottom: 10px;
+}
+
+.pres-countdown-time {
+    font-size: clamp(42px, 5vw, 54px);
+    font-weight: 800;
+    color: var(--rules-panel-text);
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+}
+
+.pres-countdown-subtext {
+    font-size: 0.95rem;
+    color: var(--rules-panel-muted);
+}
+
+/* Presentation Sub List Containers layout */
+.pres-sub-container {
+    border-left: 3px solid rgba(255, 215, 0, 0.3);
+    padding-left: 28px;
+    margin-top: 10px;
+}
+
+.pres-sub-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-left: 0;
+    margin: 0;
+}
+
+.pres-sub-item {
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--rules-muted-text);
+    opacity: 0;
+    transform: translateX(-15px);
+    animation: subItemReveal 0.4s ease forwards;
+    animation-delay: calc(var(--sub-idx) * 0.15s); /* Smooth text cascading timeline block builds */
+}
+
+/* Interactive Navigation Bottom Dashboard Panel Controls rendering container rules styles */
+.pres-footer {
+    display: none;
+}
+
+.pres-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--rules-button-bg);
+    border: 1px solid var(--rules-button-border);
+    color: var(--rules-button-text);
+    padding: 12px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.2s ease;
+}
+
+.pres-nav-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.pres-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.pres-nav-btn.active-next {
+    background: var(--rules-accent);
+    color: #000;
+    border-color: var(--rules-accent);
+}
+
+.pres-nav-btn.active-next:hover {
+    background: #ffe240;
+}
+
+.pres-nav-btn.finish-btn {
+    background: #2ecc71;
+    color: #fff;
+    border-color: #2ecc71;
+}
+
+.pres-nav-btn.finish-btn:hover {
+    background: #27ae60;
+}
+
+.pres-progress {
+    font-size: 14px;
+    color: var(--rules-panel-muted);
+    font-weight: 500;
+}
+
+/* Animations Layout Definitions Engine Block Keyframes setup functions rules */
+@keyframes presSlideReveal {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes subItemReveal {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes pulseBackground {
+    from {
+        transform: scale(1) translateY(0);
+        opacity: 0.8;
+    }
+    to {
+        transform: scale(1.02) translateY(-8px);
+        opacity: 1;
+    }
+}
+
+.animate-fade-in {
+    animation: presSlideReveal 0.5s ease-out forwards;
+}
+/* =========================================================
+   DISCIPLINARY OFFENSE PRESENTATION OVERLAY CARD VARIANTS 
+========================================================= */
+.offense-badge-highlight {
+    color: #e74c3c !important; /* Highlights action alert headers red */
+    border: 1px solid rgba(231, 76, 60, 0.2);
+    background: rgba(231, 76, 60, 0.08);
+    padding: 4px 12px;
+    border-radius: 6px;
+    width: fit-content;
+}
+
+.pres-offense-title {
+    font-size: 64px;
+    font-weight: 800;
+    color: var(--rules-panel-text);
+    margin: 10px 0 20px 0;
+    letter-spacing: -1.5px;
+}
+
+.pres-offense-action-text {
+    font-size: 28px;
+    line-height: 1.5;
+    color: var(--rules-muted-text);
+    max-width: 900px;
+    margin: 0;
+    font-weight: 400;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 30px;
+    border-radius: 14px;
+    border-left: 4px solid var(--rules-accent);
+}
