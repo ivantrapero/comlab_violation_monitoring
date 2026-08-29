@@ -1,22 +1,28 @@
 # CMLB – Computer Laboratory Monitoring System
 
-A desktop-based system designed to help manage and monitor computer laboratory activities, students, attendance, violations, and reports.
+A desktop-based application designed to help manage and monitor computer laboratory activities, students, attendance, violations, and reports.
 
 ---
 
-## 📥 Installation
+## 📥 Download & Installation
 
 ### Windows
 
-1. Go to the **[Releases](../../releases)** section of this repository.
-2. Download the latest **CMLB Setup.exe**.
-3. Double-click the downloaded installer.
+Download the latest version of CMLB from the official GitHub Release:
+
+**[Download CMLB – Latest Release](../../releases/latest)**
+
+### Installation Steps
+
+1. Open the **Latest Release** page.
+2. Download **`CMLB Setup 1.0.0.exe`**.
+3. Once the download is complete, double-click the installer.
 4. Follow the installation instructions.
-5. A **CMLB** shortcut will be created on your Desktop.
-6. Double-click the shortcut to launch CMLB.
+5. CMLB will create a shortcut on your Desktop.
+6. Double-click the **CMLB** shortcut to launch the application.
 7. Log in using your assigned account.
 
-> **Note:** Windows may display a security warning for applications downloaded from the internet. Only install CMLB if the installer was obtained from this official repository or an authorized administrator.
+> **Note:** Windows may display a security warning because CMLB is distributed through the internet. Only install the application if you downloaded it from this official repository or received it from an authorized administrator.
 
 ---
 
@@ -26,37 +32,37 @@ A desktop-based system designed to help manage and monitor computer laboratory a
 * 4 GB RAM or higher
 * 500 MB available storage
 * Internet/network connection
-* Active CMLB server connection
+* Access to the CMLB server
 
 ---
 
 ## 🚀 Features
 
-* 📊 Dashboard
-* 👨‍🎓 Student Management
-* 🕐 Attendance Monitoring
-* ⚠️ Violation Management
-* 📄 Reports
-* 👤 User Management
-* ⚙️ System Settings
+* 📊 **Dashboard** – Overview of laboratory activities and records
+* 👨‍🎓 **Student Management** – Manage student information
+* 🕐 **Attendance Monitoring** – Monitor laboratory attendance
+* ⚠️ **Violation Management** – Record and manage laboratory violations
+* 📄 **Reports** – Generate and view system reports
+* 👤 **User Management** – Manage authorized system users
+* ⚙️ **System Settings** – Configure system options
 
-> Available features depend on the user's account permissions.
+> Available features may depend on the user's account permissions.
 
 ---
 
-## 🔄 Updating CMLB
+## 🔄 Application Updates
 
-CMLB supports automatic application updates through GitHub Releases.
+CMLB supports automatic updates through GitHub Releases.
 
 When a new version is available:
 
 1. Open CMLB.
 2. CMLB checks for available updates.
-3. If an update is available, it will be downloaded automatically.
+3. If an update is available, it will be downloaded.
 4. A notification will appear when the update is ready.
-5. Click **Restart Now** to install the update.
+5. Select **Restart Now** to install the update.
 
-> **Important:** Do not uninstall CMLB when updating.
+> **Important:** Do not uninstall CMLB when updating. Use the application's update process.
 
 ---
 
@@ -68,7 +74,9 @@ Try the following:
 
 1. Close CMLB.
 2. Restart your computer.
-3. Open CMLB again.
+3. Launch CMLB again.
+
+If the problem continues, contact the system administrator.
 
 ### Login Does Not Work
 
@@ -79,7 +87,7 @@ Check the following:
 * Internet/network connection
 * CMLB server availability
 
-If the problem continues, contact the system administrator.
+If the issue continues, contact the system administrator.
 
 ### CMLB Cannot Connect to the Server
 
@@ -89,8 +97,6 @@ Make sure:
 * The CMLB server is running.
 * Your network connection is working.
 * The server is accessible from your computer.
-
-Contact the system administrator if the issue persists.
 
 ---
 
@@ -103,7 +109,9 @@ To uninstall CMLB:
 3. Search for **CMLB**.
 4. Click the **⋮** menu.
 5. Select **Uninstall**.
-6. Follow the instructions provided by Windows.
+6. Follow the Windows instructions.
+
+> Do not manually delete CMLB application files. Use the Windows uninstall option.
 
 ---
 
@@ -111,7 +119,7 @@ To uninstall CMLB:
 
 ### Requirements
 
-* Node.js
+* [Node.js](https://nodejs.org/)
 * npm
 * Git
 * Electron
@@ -146,7 +154,7 @@ npm run dev:electron
 npm run build:electron
 ```
 
-The generated installer will be located in:
+The generated installer will be available in:
 
 ```text
 release/
@@ -178,21 +186,23 @@ rules_regulations/
 ## 🔐 Security
 
 * Do not share your CMLB username or password.
-* Only download CMLB from the official repository or an authorized administrator.
-* Keep your CMLB application updated.
-* Do not modify application files manually.
+* Only download CMLB from the official GitHub repository or an authorized administrator.
+* Keep the application updated.
+* Do not modify CMLB application files manually.
 
 ---
 
-## 📌 Version
+## 📌 Current Version
 
-**Current Version:** 1.0.0
+**v1.0.0**
+
+**Release:** [CMLB v1.0.0](../../releases/tag/v1.0.0)
 
 ---
 
 ## 🔗 Repository
 
-[View CMLB on GitHub](https://github.com/ivantrapero/comlab_violation_monitoring)
+[GitHub Repository](https://github.com/ivantrapero/comlab_violation_monitoring)
 
 ---
 
@@ -200,4 +210,4 @@ rules_regulations/
 
 **Computer Laboratory Monitoring System**
 
-Developed for computer laboratory monitoring and management.
+A desktop application for computer laboratory monitoring and management.
