@@ -2,6 +2,12 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useContext } from "react";
 
 import "./styles/Dashboard.css";
+import "./styles/Login.css";
+import "./styles/Violations.css";
+import "./styles/Rules.css";
+import "./styles/Reports.css";
+import "./styles/SettingsPage.css";
+import "./styles/Notifications.css";
 
 import { AuthContext } from "./context/AuthContext";
 import Login from "./pages/Login";
@@ -9,8 +15,8 @@ import Dashboard from "./pages/Dashboard";
 import Violations from "./pages/Violations";
 import Rules from "./pages/Rules";
 import Reports from "./pages/Reports";
-import Staff from "./pages/Staff";
-import SettingsPage from "./pages/SettingsPage";
+import SettingsPage from "./pages/Settingspage";
+import Notifications from "./pages/Notifications";
 
 function RequireAuth({ children }) {
   const { authenticated } = useContext(AuthContext);
@@ -58,18 +64,18 @@ function App() {
         }
       />
       <Route
-        path="/staff"
-        element={
-          <RequireAuth>
-            <Staff />
-          </RequireAuth>
-        }
-      />
-      <Route
         path="/settings"
         element={
           <RequireAuth>
             <SettingsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <RequireAuth>
+            <Notifications />
           </RequireAuth>
         }
       />

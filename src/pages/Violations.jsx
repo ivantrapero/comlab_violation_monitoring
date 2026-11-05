@@ -1,5 +1,7 @@
-import "../styles/Violations.css";
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useViolations } from "../hooks/useViolations";
+import { dispatchAppNotification } from "../context/NotificationContext";
 
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -34,14 +36,12 @@ const VIOLATION_OPTIONS = [
 ];
 
 function Violations() {
-  // Sync state cleanly directly out of local memory arrays
-  const [violations, setViolations] = useState(() => {
-    const savedData = localStorage.getItem("lab_violations");
-    return savedData ? JSON.parse(savedData) : [];
-  });
+  const { violations, loading, error, addViolation, resolveViolation } = useViolations();
+  const [searchParams] = useSearchParams();
+  const [actionError, setActionError] = useState("");
 
   const [filter, setFilter] = useState("All");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => searchParams.get("q") || "");
   const [showAll, setShowAll] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [detailViolation, setDetailViolation] = useState(null);
@@ -58,11 +58,6 @@ function Violations() {
     date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }),
     time: new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hour12: false }),
   });
-
-  // Keep state collections saved cleanly to browser window engine across layout runs
-  useEffect(() => {
-    localStorage.setItem("lab_violations", JSON.stringify(violations));
-  }, [violations]);
 
   // Functional Search & Filtering Engine
   const filtered = violations.filter((v) => {
@@ -124,25 +119,17 @@ function Violations() {
   };
 
   const openRecordModal = () => {
+    const { date, time } = getCurrentDateTime();
+    setFormData((prev) => ({ ...prev, date, time }));
     setIsModalOpen(true);
   };
-
-  useEffect(() => {
-    if (!isModalOpen) return;
-    const { date, time } = getCurrentDateTime();
-    setFormData((prev) => ({
-      ...prev,
-      date,
-      time,
-    }));
-  }, [isModalOpen]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleRecordViolation = (e) => {
+  const handleRecordViolation = async (e) => {
     e.preventDefault();
     const selectedViolation = formData.violationType === "Others"
       ? formData.violationOther.trim()
@@ -150,23 +137,31 @@ function Violations() {
 
     const studentIdValid = /^[0-9]{1,8}$/.test(formData.studentId);
     const studentNameValid = /^[A-Za-z ]+$/.test(formData.student.trim());
-    const courseValid = /^[A-Za-z0-9\s\-\/]+$/.test(formData.course.trim());
+    const courseValid = /^[A-Za-z0-9\s/-]+$/.test(formData.course.trim());
 
     if (!formData.studentId || !studentIdValid || !formData.student || !studentNameValid || !formData.course || !courseValid || !formData.violationType || !selectedViolation || !formData.date) {
       return;
     }
 
-    const lastIdNum = violations.length > 0 
-      ? parseInt(violations[0].id.replace("V-", ""), 10) 
-      : 1000;
+    const lastIdNum = violations.reduce((highest, violation) => {
+      const number = Number.parseInt(violation.id?.replace("V-", ""), 10);
+      return Number.isNaN(number) ? highest : Math.max(highest, number);
+    }, 1000);
 
-    const priorViolations = violations.filter((v) => v.studentId === formData.studentId.trim());
+    const normalizedStudentId = formData.studentId.trim();
+    const normalizedViolation = selectedViolation.trim().toLowerCase();
+    const priorViolations = violations.filter(
+      (violation) => String(violation.studentId || "").trim() === normalizedStudentId
+    );
+    const duplicateViolation = priorViolations.find(
+      (violation) => String(violation.violation || "").trim().toLowerCase() === normalizedViolation
+    );
     const newStatus = priorViolations.length >= 1 ? "Warning" : "Pending";
     const timeValue = formData.time || new Date().toISOString().slice(11, 16);
 
     const newViolation = {
       id: `V-${lastIdNum + 1}`,
-      studentId: formData.studentId.trim(),
+      studentId: normalizedStudentId,
       student: formData.student,
       course: formData.course,
       lab: formData.lab,
@@ -176,13 +171,24 @@ function Violations() {
       status: newStatus,
     };
 
-    setViolations([newViolation, ...violations]);
-    window.dispatchEvent(new CustomEvent("app-notification", {
-      detail: {
-        title: "New violation added",
-        message: `Violation for ${formData.student} has been recorded successfully.`,
-      },
-    }));
+    try {
+      await addViolation(newViolation);
+    } catch (saveError) {
+      setActionError(`Could not save violation: ${saveError.message}`);
+      return;
+    }
+    setActionError("");
+    dispatchAppNotification(duplicateViolation
+      ? {
+          category: "repeatViolation",
+          title: "Repeat violation detected",
+          message: `${formData.student} has a previous "${selectedViolation}" violation. Case ${newViolation.id} was recorded as a warning.`,
+        }
+      : {
+          category: "violation",
+          title: "New violation recorded",
+          message: `Case ${newViolation.id} for ${formData.student} has been saved.`,
+        });
 
     setFormData({
       studentId: "",
@@ -197,10 +203,18 @@ function Violations() {
     setIsModalOpen(false);
   };
 
-  const handleResolve = (id) => {
-    setViolations(prev => 
-      prev.map(v => v.id === id ? { ...v, status: "Resolved" } : v)
-    );
+  const handleResolve = async (id) => {
+    try {
+      await resolveViolation(id);
+      setActionError("");
+      dispatchAppNotification({
+        category: "caseResolved",
+        title: "Violation resolved",
+        message: `Case ${id} was marked as resolved.`,
+      });
+    } catch (saveError) {
+      setActionError(`Could not resolve violation: ${saveError.message}`);
+    }
   };
 
   return (
@@ -209,7 +223,9 @@ function Violations() {
 
       <main className="main">
         <Header
-          searchPlaceholder="Search by student, course, or case no..."
+          showSearch
+          searchPlaceholder="Search violations..."
+          searchLabel="Search violations"
           searchValue={query}
           onSearchChange={setQuery}
         />
@@ -217,6 +233,9 @@ function Violations() {
         <section className="welcome">
           <h1>Violations</h1>
           <p>Track and manage recorded laboratory rule violations.</p>
+          {(error || actionError) && (
+            <p role="alert">{error || actionError}</p>
+          )}
         </section>
 
         <section className="violations-toolbar">
@@ -232,7 +251,11 @@ function Violations() {
             ))}
           </div>
 
-          <button className="record-btn" onClick={openRecordModal}>
+          <button
+            className="record-btn"
+            onClick={openRecordModal}
+            disabled={loading || Boolean(error)}
+          >
             <Plus size={18} />
             Record Violation
           </button>
@@ -252,7 +275,11 @@ function Violations() {
               </tr>
             </thead>
             <tbody>
-              {visibleViolations.map((group) => (
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="empty-row">Loading violations...</td>
+                </tr>
+              ) : visibleViolations.map((group) => (
                 <tr key={group.studentId || group.latestCase}>
                   <td className="case-no">{group.latestCase}</td>
                   <td className="student-name">{group.student}</td>
@@ -287,7 +314,7 @@ function Violations() {
                 </tr>
               ))}
 
-              {filtered.length === 0 && (
+              {!loading && filtered.length === 0 && (
                 <tr>
                   <td colSpan="7" className="empty-row">
                     {violations.length === 0 
@@ -324,7 +351,7 @@ function Violations() {
       {/* Record Violation Modal Popup */}
       {isModalOpen && (
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content record-violation-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Record New Violation</h2>
               <button className="close-btn" onClick={() => setIsModalOpen(false)}>
@@ -332,7 +359,8 @@ function Violations() {
               </button>
             </div>
             
-            <form onSubmit={handleRecordViolation}>
+            <form className="record-violation-form" onSubmit={handleRecordViolation}>
+              {actionError && <p role="alert">{actionError}</p>}
               <div className="form-group">
                 <label>Student ID</label>
                 <input
@@ -390,7 +418,7 @@ function Violations() {
                 </select>
               </div>
 
-              <div className="form-group">
+              <div className="form-group record-violation-type">
                 <label>Violation</label>
                 <select
                   name="violationType"
@@ -443,7 +471,7 @@ function Violations() {
                 <button type="button" className="cancel-btn" onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="submit-btn">
+                <button type="submit" className="submit-btn" disabled={loading}>
                   Save Record
                 </button>
               </div>

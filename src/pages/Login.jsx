@@ -1,13 +1,20 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import "../styles/Login.css";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { authenticated, setAuthenticated, profile, darkMode, setDarkMode } = useContext(AuthContext);
+  const {
+    authenticated,
+    darkMode,
+    setDarkMode,
+    authReady,
+    setupRequired,
+    authError,
+    signIn,
+  } = useContext(AuthContext);
 
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
@@ -21,33 +28,27 @@ function Login() {
     }
   }, [authenticated, navigate]);
 
-  const handleLogin = () => {
-    const currentUsername = profile?.username || "admin";
-    const savedPassword = localStorage.getItem("admin_password") || "admin123";
-    const defaultUsername = "admin";
-    const defaultPassword = "admin123";
+  const handleLogin = async () => {
+    try {
+      const result = await signIn(username, password);
+      if (result.authenticated) {
+        setError("");
 
-    const usernameMatches =
-      username === currentUsername || username === defaultUsername;
-    const passwordMatches =
-      password === savedPassword || password === defaultPassword;
+        if (rememberMe) {
+          localStorage.setItem("authenticated", "true");
+          sessionStorage.removeItem("authenticated");
+        } else {
+          sessionStorage.setItem("authenticated", "true");
+          localStorage.removeItem("authenticated");
+        }
 
-    if (usernameMatches && passwordMatches) {
-      setAuthenticated(true);
-      setError("");
-
-      if (rememberMe) {
-        localStorage.setItem("authenticated", "true");
-        sessionStorage.removeItem("authenticated");
+        const from = location.state?.from?.pathname || "/dashboard";
+        navigate(from, { replace: true });
       } else {
-        sessionStorage.setItem("authenticated", "true");
-        localStorage.removeItem("authenticated");
+        setError("Invalid username or password.");
       }
-
-      const from = location.state?.from?.pathname || "/dashboard";
-      navigate(from, { replace: true });
-    } else {
-      setError("Invalid username or password.");
+    } catch (loginError) {
+      setError(loginError.message || "Could not sign in.");
     }
   };
 
@@ -60,14 +61,6 @@ function Login() {
   return (
     <div className="login-page">
       <div className="background"></div>
-
-      <button
-        type="button"
-        className="login-floating-rules"
-        onClick={() => navigate("/rules?present=true")}
-      >
-        Rules & Regulations
-      </button>
 
       <div className="login-wrapper">
         {/* LEFT PANEL */}
@@ -103,9 +96,13 @@ function Login() {
               </button>
             </div>
 
-            <h3>Welcome Back</h3>
+            <h3>{setupRequired ? "Create Administrator Account" : "Welcome Back"}</h3>
 
-            <span>Please login to continue</span>
+            <span>
+              {setupRequired
+                ? "Create the account used to sign in to this app."
+                : "Please login to continue"}
+            </span>
 
             {/* Username */}
 
@@ -114,10 +111,18 @@ function Login() {
 
               <input
                 type="text"
-                placeholder="Enter your username"
+                placeholder={
+                  setupRequired
+                    ? "Create a username (3-40 characters)"
+                    : "Enter your username"
+                }
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 onKeyDown={handleKeyDown}
+                minLength={setupRequired ? 3 : undefined}
+                maxLength={40}
+                autoComplete="username"
+                disabled={!authReady}
               />
             </div>
 
@@ -133,6 +138,10 @@ function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  minLength={setupRequired ? 12 : undefined}
+                  maxLength={256}
+                  autoComplete={setupRequired ? "new-password" : "current-password"}
+                  disabled={!authReady}
                 />
 
                 <button
@@ -157,15 +166,19 @@ function Login() {
                 Remember Me
               </label>
 
-              <a href="#">Forgot Password?</a>
+              {setupRequired && (
+                <span className="login-setup-hint">Use at least 12 characters.</span>
+              )}
             </div>
 
+            {!authReady && !authError && <div role="status">Connecting to SQLite...</div>}
+            {authError && <div className="login-error">{authError}</div>}
             {error && <div className="login-error">{error}</div>}
 
             {/* Login */}
 
-            <button className="login-btn" onClick={handleLogin}>
-              LOGIN
+            <button className="login-btn" onClick={handleLogin} disabled={!authReady}>
+              {setupRequired ? "CREATE ACCOUNT" : "LOGIN"}
             </button>
 
             <div className="footer">

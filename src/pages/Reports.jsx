@@ -1,8 +1,7 @@
-import "../styles/Reports.css";
-
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
+import { useViolations } from "../hooks/useViolations";
 
 import {
   Download,
@@ -11,35 +10,22 @@ import {
   TrendingDown,
 } from "lucide-react";
 
-const RECENT_REPORTS = [
-  { name: "Weekly Violations Summary", date: "Jul 1 – Jul 6, 2026" },
-  { name: "Monthly Disciplinary Report", date: "June 2026" },
-  { name: "Lab Utilization Report", date: "June 2026" },
-  { name: "Repeat Offenders Watchlist", date: "Jul 6, 2026" },
-];
+function getCurrentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
 
 function Reports() {
-  const [violations, setViolations] = useState(() => {
-    const savedData = localStorage.getItem("lab_violations");
-    return savedData ? JSON.parse(savedData) : [];
-  });
+  const { violations, error } = useViolations();
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
+  const monthlyViolations = violations.filter(
+    (violation) => typeof violation.date === "string" && violation.date.startsWith(selectedMonth)
+  );
+  const totalViolations = monthlyViolations.length;
+  const resolvedCases = monthlyViolations.filter((v) => v.status === "Resolved").length;
 
-  useEffect(() => {
-    const handleStorage = (event) => {
-      if (event.key === "lab_violations") {
-        setViolations(event.newValue ? JSON.parse(event.newValue) : []);
-      }
-    };
-
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
-
-  const totalViolations = violations.length;
-  const resolvedCases = violations.filter((v) => v.status === "Resolved").length;
-
-  const repeatOffenderMap = violations.reduce((acc, violation) => {
-    const key = violation.student?.trim().toLowerCase();
+  const repeatOffenderMap = monthlyViolations.reduce((acc, violation) => {
+    const key = String(violation.studentId || violation.student || "").trim().toLowerCase();
     if (!key) return acc;
     if (!acc[key]) {
       acc[key] = {
@@ -62,15 +48,15 @@ function Reports() {
     if (!activeReportView) return [];
 
     if (activeReportView === "Total Violations") {
-      return violations;
+      return monthlyViolations;
     }
 
     if (activeReportView === "Resolved Cases") {
-      return violations.filter((v) => v.status === "Resolved");
+      return monthlyViolations.filter((v) => v.status === "Resolved");
     }
 
     if (activeReportView === "Pending Cases") {
-      return violations.filter((v) => v.status !== "Resolved");
+      return monthlyViolations.filter((v) => v.status !== "Resolved");
     }
 
     if (activeReportView === "Repeat Offenders") {
@@ -83,7 +69,7 @@ function Reports() {
   const activeViewRows = getActiveReportRows();
 
   const labBreakdown = Object.entries(
-    violations.reduce((acc, violation) => {
+    monthlyViolations.reduce((acc, violation) => {
       const lab = violation.lab || "Computer Laboratory";
       acc[lab] = (acc[lab] || 0) + 1;
       return acc;
@@ -147,6 +133,7 @@ function Reports() {
   const handleGenerateReport = () => {
     const rows = [
       ["Metric", "Value", "Note"],
+      ["Report Month", selectedMonth, ""],
       ["Total Violations", totalViolations, `${totalViolations} total`],
       ["Resolved Cases", resolvedCases, `${resolvedCases} resolved`],
       ["Repeat Offenders", repeatOffenders, `${repeatOffenders} repeat offenders`],
@@ -155,11 +142,11 @@ function Reports() {
       ["Laboratory", "Violations", "Percent"],
       ...labBreakdown.map((row) => [row.lab, row.violations, `${row.percent}%`]),
       [],
-      ["Student Name", "Violation", "Date"],
-      ...violations.map((v) => [v.student, v.violation, v.date]),
+      ["Case ID", "Student Name", "Student ID", "Violation", "Status", "Date", "Time"],
+      ...monthlyViolations.map((v) => [v.id, v.student, v.studentId, v.violation, v.status, v.date, v.time]),
     ];
 
-    downloadCsv(`reports-${Date.now()}.csv`, rows);
+    downloadCsv(`violations-report-${selectedMonth}.csv`, rows);
   };
 
   return (
@@ -169,7 +156,7 @@ function Reports() {
 
       <main className="main">
 
-        <Header searchPlaceholder="Search reports..." />
+        <Header />
 
         <section className="welcome reports-welcome">
 
@@ -177,16 +164,25 @@ function Reports() {
 
             <h1>Reports</h1>
 
-            <p>Generate and review analytics on lab violations and usage.</p>
+            <p>Generate and review violation analytics for {selectedMonth}.</p>
+            {error && <p role="alert">{error}</p>}
 
           </div>
 
           <div className="reports-actions">
 
-            <button className="range-btn">
+            <label className="range-btn">
               <Calendar size={16} />
-              This Month
-            </button>
+              <span>Report month</span>
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(event) => {
+                  if (event.target.value) setSelectedMonth(event.target.value);
+                }}
+                aria-label="Select report month"
+              />
+            </label>
 
             <button className="generate-btn" onClick={handleGenerateReport}>
               <Download size={16} />
@@ -343,29 +339,6 @@ function Reports() {
               )}
 
             </div>
-
-          </div>
-
-          <div className="quick-actions">
-
-            <h2>Recent Reports</h2>
-
-            {RECENT_REPORTS.map((r) => (
-
-              <button key={r.name} className="report-item">
-
-                <div>
-
-                  <strong>{r.name}</strong>
-                  <span>{r.date}</span>
-
-                </div>
-
-                <Download size={16} />
-
-              </button>
-
-            ))}
 
           </div>
 

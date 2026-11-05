@@ -1,10 +1,13 @@
 import { useContext, useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Search, UserCircle } from "lucide-react";
+import { Bell, Search, X } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
+import { useNotifications } from "../context/NotificationContext";
 
 function Header({
-  searchPlaceholder = "Search students, violations...",
+  showSearch = false,
+  searchPlaceholder = "Search...",
+  searchLabel = "Search",
   searchValue,
   onSearchChange,
   adminName,
@@ -12,13 +15,19 @@ function Header({
 }) {
   const { profile } = useContext(AuthContext);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [localSearch, setLocalSearch] = useState("");
   const dropdownRef = useRef(null);
 
   const navigate = useNavigate();
-  const displayName = adminName || profile?.username || profile?.fullName || "Administrator";
+  const { notifications, unreadCount, markAllRead } = useNotifications();
+  const query = searchValue === undefined ? localSearch : searchValue;
+  const displayName = adminName || profile?.fullName || profile?.username || "Administrator";
   const displayRole = adminRole || profile?.role || "System Administrator";
+
+  const handleSearchChange = (value) => {
+    if (onSearchChange) onSearchChange(value);
+    else setLocalSearch(value);
+  };
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -31,37 +40,31 @@ function Header({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  useEffect(() => {
-    const handleAppNotification = (event) => {
-      const detail = event.detail || {};
-      const newItem = {
-        title: detail.title || "Update",
-        message: detail.message || "A new system update is available.",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-      setNotifications((prev) => [newItem, ...prev].slice(0, 6));
-      setUnreadCount((count) => count + 1);
-    };
-
-    window.addEventListener("app-notification", handleAppNotification);
-    return () => window.removeEventListener("app-notification", handleAppNotification);
-  }, []);
-
   return (
     <header className="header" ref={dropdownRef}>
 
-      <div className="search">
-
-        <Search size={18} />
-
-        <input
-          type="text"
-          placeholder={searchPlaceholder}
-          value={searchValue}
-          onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-        />
-
-      </div>
+      {showSearch && (
+        <form className="search" role="search" onSubmit={(event) => event.preventDefault()}>
+          <Search size={18} />
+          <input
+            type="search"
+            placeholder={searchPlaceholder}
+            value={query}
+            onChange={(event) => handleSearchChange(event.target.value)}
+            aria-label={searchLabel}
+          />
+          {query && (
+            <button
+              type="button"
+              className="search-clear"
+              onClick={() => handleSearchChange("")}
+              aria-label="Clear search"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </form>
+      )}
 
       <div className="header-right">
 
@@ -69,13 +72,7 @@ function Header({
           type="button"
           className="notification-button"
           onClick={() => {
-            setNotificationsOpen((prev) => {
-              const nextOpen = !prev;
-              if (nextOpen) {
-                setUnreadCount(0);
-              }
-              return nextOpen;
-            });
+            setNotificationsOpen((prev) => !prev);
           }}
           aria-label="View notifications"
         >
@@ -85,19 +82,45 @@ function Header({
 
         {notificationsOpen && (
           <div className="notification-dropdown">
-            <div className="notification-dropdown-header">Updates</div>
-            {notifications.map((item, index) => (
-              <div className="notification-item" key={index}>
-                <strong>{item.title}</strong>
-                <p>{item.message}</p>
-              </div>
-            ))}
+            <div className="notification-dropdown-header">
+              <span>Updates</span>
+              <button type="button" onClick={markAllRead}>Mark all read</button>
+            </div>
+            <div className="notification-dropdown-list">
+              {notifications.slice(0, 5).map((item) => (
+                <article className={`notification-item ${item.read ? "" : "unread"}`} key={item.id}>
+                  <div className="notification-item-heading">
+                    <strong>{item.title}</strong>
+                    {!item.read && <span className="notification-unread-dot" aria-label="Unread" />}
+                  </div>
+                  <p>{item.message}</p>
+                  <time dateTime={item.createdAt}>
+                    {new Date(item.createdAt).toLocaleString()}
+                  </time>
+                </article>
+              ))}
+              {notifications.length === 0 && (
+                <div className="notification-item notification-empty">No notifications yet.</div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="notification-view-all"
+              onClick={() => {
+                setNotificationsOpen(false);
+                markAllRead();
+                navigate("/notifications");
+              }}
+            >
+              Open notification center
+            </button>
           </div>
         )}
 
         <div className="profile">
-
-          <UserCircle size={42} />
+          <span className="sidebar-account-avatar" aria-hidden="true">
+            {displayName.trim().charAt(0).toUpperCase()}
+          </span>
 
           <div>
 

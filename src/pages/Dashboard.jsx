@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useViolations } from "../hooks/useViolations";
 
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
@@ -20,15 +20,7 @@ const QUICK_ACTIONS = [
 
 function Dashboard() {
   const navigate = useNavigate();
-  const [violations, setViolations] = useState([]);
-
-  // Load live data from localStorage on component mount
-  useEffect(() => {
-    const savedData = localStorage.getItem("lab_violations");
-    if (savedData) {
-      setViolations(JSON.parse(savedData));
-    }
-  }, []);
+  const { violations, error } = useViolations();
 
   // 1. Calculate Real-time Metrics from stored violations
   const todayString = new Date().toISOString().split("T")[0];
@@ -87,6 +79,7 @@ function Dashboard() {
             Here's an overview of your Computer Laboratory Rules &
             Violation Management System.
           </p>
+          {error && <p role="alert">{error}</p>}
         </section>
 
         <section className="stats">

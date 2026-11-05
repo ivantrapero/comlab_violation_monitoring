@@ -1,4 +1,3 @@
-import "../styles/Rules.css";
 import { useState, useEffect, Fragment } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 

@@ -1,4 +1,3 @@
-import "../styles/SettingsPage.css";
 import { useState, useEffect, useContext } from "react";
 
 import Sidebar from "../components/Sidebar";
@@ -44,31 +43,30 @@ function SettingsPage() {
     setProfile((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSaveProfile = () => {
-    const confirmSave = window.confirm(
-      "Save profile changes? Your login username will update if it has changed."
-    );
+  const handleSaveProfile = (event) => {
+    event.preventDefault();
+    const savedProfile = {
+      ...profile,
+      fullName: profile.fullName.trim(),
+      email: profile.email.trim(),
+      phone: profile.phone.trim(),
+    };
 
-    if (!confirmSave) {
-      setMessage("Profile update cancelled.");
+    if (!savedProfile.fullName) {
+      setMessage("Please enter your name.");
       return;
     }
 
-    setAuthProfile(profile);
+    setProfile(savedProfile);
+    setAuthProfile(savedProfile);
     setMessage("Profile information saved.");
   };
 
-  const handleUpdatePassword = (e) => {
+  const handleUpdatePassword = async (e) => {
     e.preventDefault();
-    const savedPassword = localStorage.getItem("admin_password") || "admin123";
 
-    if (passwordForm.current !== savedPassword) {
-      setMessage("Current password is incorrect.");
-      return;
-    }
-
-    if (!passwordForm.newPassword) {
-      setMessage("Enter a new password.");
+    if (passwordForm.newPassword.length < 12) {
+      setMessage("New password must be at least 12 characters.");
       return;
     }
 
@@ -77,9 +75,22 @@ function SettingsPage() {
       return;
     }
 
-    localStorage.setItem("admin_password", passwordForm.newPassword);
-    setPasswordForm({ current: "", newPassword: "", confirm: "" });
-    setMessage("Password updated successfully.");
+    const auth = window.cmlb?.auth;
+    if (!auth) {
+      setMessage("SQLite password changes are available only in the CMLB desktop app.");
+      return;
+    }
+
+    try {
+      await auth.update({
+        currentPassword: passwordForm.current,
+        newPassword: passwordForm.newPassword,
+      });
+      setPasswordForm({ current: "", newPassword: "", confirm: "" });
+      setMessage("Password updated successfully.");
+    } catch (error) {
+      setMessage(error.message || "Could not update password.");
+    }
   };
 
   const togglePref = (key) => {
@@ -108,41 +119,51 @@ function SettingsPage() {
         <section className="settings-grid">
           <div className="settings-card">
             <h2>Profile Information</h2>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Username</label>
-                <input
-                  type="text"
-                  value={profile.username}
-                  onChange={(e) => handleProfileChange("username", e.target.value)}
-                />
+            <form onSubmit={handleSaveProfile}>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="settings-profile-name">Name</label>
+                  <input
+                    id="settings-profile-name"
+                    type="text"
+                    value={profile.fullName}
+                    maxLength={80}
+                    autoComplete="name"
+                    onChange={(e) => handleProfileChange("fullName", e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="settings-profile-role">Role</label>
+                  <input id="settings-profile-role" type="text" value={profile.role} disabled />
+                </div>
               </div>
-              <div className="form-group">
-                <label>Role</label>
-                <input type="text" value={profile.role} disabled />
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="settings-profile-email">Email Address</label>
+                  <input
+                    id="settings-profile-email"
+                    type="email"
+                    value={profile.email}
+                    autoComplete="email"
+                    onChange={(e) => handleProfileChange("email", e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="settings-profile-phone">Contact Number</label>
+                  <input
+                    id="settings-profile-phone"
+                    type="tel"
+                    value={profile.phone}
+                    autoComplete="tel"
+                    onChange={(e) => handleProfileChange("phone", e.target.value)}
+                  />
+                </div>
               </div>
-            </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Email Address</label>
-                <input
-                  type="email"
-                  value={profile.email}
-                  onChange={(e) => handleProfileChange("email", e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label>Contact Number</label>
-                <input
-                  type="text"
-                  value={profile.phone}
-                  onChange={(e) => handleProfileChange("phone", e.target.value)}
-                />
-              </div>
-            </div>
-            <button className="save-btn" type="button" onClick={handleSaveProfile}>
-              <Save size={16} /> Save Changes
-            </button>
+              <button className="save-btn" type="submit">
+                <Save size={16} /> Save Changes
+              </button>
+            </form>
           </div>
 
           <div className="settings-card">
